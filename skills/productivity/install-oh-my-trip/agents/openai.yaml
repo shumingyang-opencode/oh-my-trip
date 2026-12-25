@@ -1,0 +1,5 @@
+interface:
+  display_name: "Install oh-my-trip"
+  short_description: "安裝 oh-my-trip 技能包（含 Matt 前置檢查）"
+policy:
+  allow_implicit_invocation: false
