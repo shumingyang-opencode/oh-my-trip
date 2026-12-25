@@ -24,7 +24,12 @@ disable-model-invocation: true
    ./scripts/install.sh --project <path> --dry-run
    ```
 4. **執行並驗證**：實際安裝後跑 `--list` 確認清單，回報每個技能的安裝位置。若偵測到同名舊版與新版不同，腳本預設跳過並提示；只有使用者明示時才加 `--force`（腳本會備份舊版）。
-5. **下一步**：告訴使用者關閉並重啟 agent（或重新整理技能清單後）執行 `/plan-trip`。第一次執行會走設定訪談並建立 `TRIP.md`。
+5. **一併推薦 archify（選用但推薦）**：本包安裝完成後，檢查 `archify` 是否已存在於常見位置（作用域的 `.agents/skills`、`~/.agents/skills`、`~/.claude/skills`、`~/.config/opencode/skills`）。已存在就跳過本步。缺失時用逐題互動協議（question 工具）問一題：「要一併安裝 archify 嗎？裝好之後行程定版時可產出互動式 HTML 行程頁；不裝的話屆時會自動降級為文字摘要。」選項：
+   - `一併安裝 archify (Recommended)`
+   - `之後再說`
+   
+   使用者同意時，依 archify 官方安裝流程執行（先 `--list` 確認只列出 `archify` 與 `archify-pr` 兩個技能、檢查目標位置無未管理的同名檔案衝突、作用域與 oh-my-trip 本次選擇一致、`--agent` 為目前 agent），再以 `node <archify 路徑>/bin/archify.mjs doctor` 驗證並回報結果。使用者選「之後再說」時直接跳過，不要重複詢問；之後在 `plan-trip` 定版詢問產出 HTML 且偵測缺失時會再提示一次。完整指令見本 repo 的 `.agents/dependencies.md`「選用軟依賴」一節，不要自行發明安裝指令。
+6. **下一步**：告訴使用者關閉並重啟 agent（或重新整理技能清單後）執行 `/plan-trip`。第一次執行會走設定訪談並建立 `TRIP.md`。
 
 ## 腳本位置
 

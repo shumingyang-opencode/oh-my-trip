@@ -31,6 +31,19 @@ cd oh-my-trip
 
 安裝目標一律使用 `.agents/skills/`（跨 agent 的通用慣例）。
 
+### 選用但推薦：archify（HTML 行程頁）
+
+行程定版後可以產出互動式單頁 HTML（路線圖、逐日行程、預算、訂位清單），需要另一個獨立技能包 [archify](https://github.com/tt-a1i/archify)（Apache-2.0）。不是必裝，沒裝的話行程頁會自動降級為文字摘要；建議在安裝本包時一併裝好：
+
+```bash
+# 先列出（只列不裝），再依你的 agent 與作用域安裝，最後驗證
+npx -y skills@latest add https://archify.si --list --full-depth
+npx -y skills@latest add https://archify.si --skill archify --skill archify-pr --agent opencode --global --copy --yes
+node <archify 安裝路徑>/bin/archify.mjs doctor
+```
+
+`--agent` 換成你的 agent（cursor / codex / claude-code / opencode / github-copilot / devin）；專案作用域安裝時省略 `--global`。完整官方流程見 archify 的 `llms.txt`。
+
 ### 3. 開始使用
 
 在你的 agent 中執行 `/plan-trip`。第一次執行會先訪談設定（同行者、預算幣種、節奏、換宿上限），並建立 `TRIP.md` 狀態檔；之後每次執行同一指令即從上次確認的進度續行。

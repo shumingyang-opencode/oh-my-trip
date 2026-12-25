@@ -35,13 +35,28 @@ plugin 安裝的位置由 harness 管理（非 `.agents/skills/`），但技能�
 - 本包只依賴 `grilling`、`research` 兩個技能名與其 model-invoked 性質；上游改名或改為 user-invoked 會直接中斷本包，屆時以本文件更新相容記錄並同步修改技能。
 - 缺任一依賴時，`scripts/install.sh` 會在複製任何檔案前中止（可用 `--skip-matt-check` 跳過，僅供進階使用者）。
 
-## 選用軟依賴（非必裝）
+## 選用軟依賴（非必裝，但推薦安裝）
 
 | 技能 | 用途 | 缺失時行為 |
 |---|---|---|
 | `archify` | 行程定版後產出互動式單頁 HTML（路線圖、逐日行程、預算、訂位清單） | 降級為文字行程摘要寫入 `itinerary.md`，並告知使用者；不中斷流程 |
 
-archify 不列入安裝前置檢查；`plan-trip` 的定版後詢問步驟（見 `references/render-html.md`）會檢查其可用性，缺失時走降級路徑。archify 為獨立技能包（Apache-2.0，見其自身宣告），本包只呼叫它、不複製其內容。
+**推薦等級：選用但推薦，安裝時一併推薦。** `install-oh-my-trip` 在本包安裝完成後會主動詢問是否一併安裝 archify（使用者同意才執行）；`install.sh` 只偵測並印出提示，永不自動安裝。`plan-trip` 定版後詢問產出 HTML 時若偵測缺失，指向本節的安裝方式或降級為文字摘要。
+
+安裝方式（官方流程，見 https://github.com/tt-a1i/archify 的 `llms.txt`）：
+
+```bash
+# 1. 先列出可安裝技能（只列出、不安裝），確認有 archify 與 archify-pr
+npx -y skills@latest add https://archify.si --list --full-depth
+
+# 2. 依作用域與 agent 安裝（--agent 換成你的 agent；專案安裝省略 --global）
+npx -y skills@latest add https://archify.si --skill archify --skill archify-pr --agent opencode --global --copy --yes
+
+# 3. 驗證
+node <archify 安裝路徑>/bin/archify.mjs doctor
+```
+
+archify 為獨立技能包（Apache-2.0，版本 3.4.x），本包只呼叫它、不複製其內容；其安裝腳本會一併裝上 companion 的 `archify-pr`，本包只使用 `archify`。
 
 ## 授權聲明
 

@@ -215,4 +215,18 @@ done
 
 echo
 echo "done: scope=$SCOPE mode=$MODE dest=$DEST installed=$installed skipped=$skipped"
+
+# Optional-but-recommended: archify (HTML itinerary page). Detect only; never auto-install.
+ARCHIFY_FOUND=0
+for root in "$DEST" "$HOME/.agents/skills" "$HOME/.claude/skills" "$HOME/.config/opencode/skills"; do
+  [[ -f "$root/archify/SKILL.md" ]] && ARCHIFY_FOUND=1 && break
+done
+if [[ "$ARCHIFY_FOUND" -eq 1 ]]; then
+  echo "optional archify skill: found (HTML itinerary pages enabled)"
+else
+  echo "optional but recommended: archify (for interactive HTML itinerary pages after freeze)"
+  echo "  install (same scope, your agent): npx -y skills@latest add https://archify.si --list --full-depth"
+  echo "  details: https://github.com/tt-a1i/archify (see llms.txt) — not required; pages degrade to text without it"
+fi
+
 echo "next: run /plan-trip in your agent (first run performs setup and creates TRIP.md)"
