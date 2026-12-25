@@ -1,0 +1,3 @@
+interface:
+  display_name: "Budget Trip"
+  short_description: "版本化預算估計與實際花費回寫"

@@ -1,0 +1,5 @@
+interface:
+  display_name: "Plan Trip"
+  short_description: "自由行規劃唯一進入點：設定、續行、拓撲、逐點規劃與訂位追蹤"
+policy:
+  allow_implicit_invocation: false
