@@ -11,6 +11,11 @@
 
 測試問題：這個技能需要模型自行判斷並觸發嗎，或另一個技能需要呼叫它嗎？需要就是 model-invoked；否則 user-invoked。
 
+## 依賴強度
+
+- **Hard dependency**（必裝，如 Matt 的 `grilling`、`research`）：缺了技能無法正確運作。技能開頭明示依賴，缺失時停下並引導安裝，不靜默降級。見 `.agents/dependencies.md`。
+- **Soft dependency**（選用，如 `archify` HTML 行程頁）：缺了只是少一個產出形式。技能中明示降級路徑，降級時告知使用者，不假裝已產出。
+
 ## 技能間呼叫
 
 - 依賴只能用明確指令表達：`Call the Skill tool with "research-trip" to …`。不用 `../other-skill/FILE.md` 深連結，不用裸 `/skill` 名稱暗示。

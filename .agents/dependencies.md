@@ -35,6 +35,14 @@ plugin 安裝的位置由 harness 管理（非 `.agents/skills/`），但技能�
 - 本包只依賴 `grilling`、`research` 兩個技能名與其 model-invoked 性質；上游改名或改為 user-invoked 會直接中斷本包，屆時以本文件更新相容記錄並同步修改技能。
 - 缺任一依賴時，`scripts/install.sh` 會在複製任何檔案前中止（可用 `--skip-matt-check` 跳過，僅供進階使用者）。
 
+## 選用軟依賴（非必裝）
+
+| 技能 | 用途 | 缺失時行為 |
+|---|---|---|
+| `archify` | 行程定版後產出互動式單頁 HTML（路線圖、逐日行程、預算、訂位清單） | 降級為文字行程摘要寫入 `itinerary.md`，並告知使用者；不中斷流程 |
+
+archify 不列入安裝前置檢查；`plan-trip` 的定版後詢問步驟（見 `references/render-html.md`）會檢查其可用性，缺失時走降級路徑。archify 為獨立技能包（Apache-2.0，見其自身宣告），本包只呼叫它、不複製其內容。
+
 ## 授權聲明
 
 本包為 MIT（見根目錄 `LICENSE`），內容為原創撰寫，未複製上游技能原文。依賴關係與出處在此聲明：設計模式（雙軌呼叫、Skill tool 呼叫慣例）沿用自 [mattpocock/skills](https://github.com/mattpocock/skills)。
