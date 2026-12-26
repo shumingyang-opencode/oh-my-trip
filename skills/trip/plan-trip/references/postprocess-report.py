@@ -10,6 +10,9 @@ pages are normalized here after `finalize`:
 - hide archify theme/style/export controls (dynamic/present controls stay)
 - inject a fixed, small, hideable chapter bar (same template on every page)
   with chapter links and current-chapter highlight
+- rename Semantic Lens kinds in the embedded i18n catalog to the legend
+  labels rendered in that same file (lens otherwise shows archify's
+  system-role words: 前端/後端/資料庫/雲端服務/外部系統)
 
 Usage:
     python3 postprocess-report.py <report-dir> --title "東京 2/1-2/6"
@@ -20,9 +23,21 @@ Idempotent: re-running replaces the previously injected block.
 """
 
 import argparse
+import json
 import re
 import sys
 from pathlib import Path
+
+# Archify's Semantic Lens ("透鏡") labels node kinds from its bundled i18n
+# catalog (前端/後端/資料庫/雲端服務/外部系統…), ignoring the diagram's own
+# legend labels. Patch the embedded catalog per file from the legend pairs
+# actually rendered in that file (data-legend-semantic-kind/label), so the
+# lens shows the same domain words as the legend. The explainer board
+# legend emits one artifact label meaning "clickable page"; show it as the
+# domain concept it groups (the daily pages).
+LENS_LABEL_FIXES = {
+    "頁面（可點選進入）": "每日行程",
+}
 
 CHAPTER_LABELS = [
     ("index", "總覽"),
@@ -129,9 +144,54 @@ def build_header(title: str, current_file: str, existing_files: list[str]) -> st
     )
 
 
+def patch_lens_labels(html: str) -> str:
+    """Rename Semantic Lens kind labels to the diagram's legend labels."""
+    pairs = {}
+    for kind, label in re.findall(
+        r'data-legend-semantic-kind="([^"]+)"[^>]*data-legend-label="([^"]+)"', html
+    ):
+        pairs[kind] = LENS_LABEL_FIXES.get(label, label)
+    if not pairs:
+        return html
+
+    def repl(m: re.Match) -> str:
+        raw = m.group(2)
+        try:
+            data = json.loads(raw)
+        except Exception:
+            return m.group(0)
+        messages = data.get("messages")
+        if not isinstance(messages, dict):
+            return m.group(0)
+        for kind, label in pairs.items():
+            messages[f"viewer.kind.{kind}"] = label
+        if "viewer.lens.title" in messages:
+            messages["viewer.lens.title"] = "比較行程角色"
+        if "viewer.lens.instruction" in messages:
+            messages["viewer.lens.instruction"] = messages[
+                "viewer.lens.instruction"
+            ].replace("流量", "動線")
+        dumped = json.dumps(data, ensure_ascii=False, separators=(",", ":"))
+        return f'{m.group(1)}{dumped}</script>'
+
+    html = re.sub(
+        r'(<script id="archify-i18n-data" type="application/json">)(.*?)</script>',
+        repl,
+        html,
+        count=1,
+        flags=re.S,
+    )
+    # The lens dialog title/instruction are also server-rendered as static
+    # markup, which the viewer does not refresh from the catalog on open.
+    html = html.replace("比較系統角色", "比較行程角色")
+    html = html.replace("它實際的流量", "它實際的動線")
+    return html
+
+
 def process(path: Path, title: str, existing_files: list[str]) -> str:
     html = path.read_text(encoding="utf-8", errors="ignore")
     orig = html
+    html = patch_lens_labels(html)
 
     # Idempotent: strip previously injected blocks.
     html = re.sub(r"<!-- trip-bar:start -->.*?<!-- trip-bar:end -->", "", html, flags=re.S)
