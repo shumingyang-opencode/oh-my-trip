@@ -62,9 +62,9 @@ Call the Skill tool with `"archify"`，以 explainer 模式產出（使用者已
 
 - 依 archify 的 finalize 流程驗證後交付，候選檔留在 archify 約定的 `.archify/` 工作目錄。
 - 回覆用一句話結論 + 最後一行 Markdown 連結（絕對路徑，含空格時用 `<...>` 包裹），不列出 gates/hash。
-- 使用者確認頁面 OK 後，在 `TRIP.md` 寫入 `html: { status: generated, path: <相對路徑>, generated-at: <日期>, budget-version: <版本> }`。
+- 使用者確認頁面 OK 後，在 `TRIP.md` 寫入 `html: { status: generated, path: <相對路徑>, generated-at: <日期>, budget-version: <版本> }`，並依 `publish-pages.md` 詢問是否發佈到 GitHub Pages；未確認頁面前不要先問發佈。
 - 使用者要求局部修正時，用 archify 的 panel patch 只改該面板；改到結構/結論/共用來源時重跑完整 finalize。
 
 ## 重新生成
 
-定版異動（步驟 6）導致拓撲、逐日行程或預算版本變更時，詢問是否更新頁面；同意後以新版 `TRIP.md` 重新產出（新檔名帶新日期，舊頁保留或經確認後取代），書面路徑以 `TRIP.md` 的 `html.path` 為準。
+定版異動（步驟 6）導致拓撲、逐日行程或預算版本變更時，詢問是否更新頁面；同意後以新版 `TRIP.md` 重新產出（新檔名帶新日期，舊頁保留或經確認後取代），書面路徑以 `TRIP.md` 的 `html.path` 為準。若 `html.publish.status` 為 `published`，更新後依 `publish-pages.md` 再問是否同步發佈新版（同 slug 覆寫）。

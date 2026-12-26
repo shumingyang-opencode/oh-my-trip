@@ -40,6 +40,7 @@ plugin 安裝的位置由 harness 管理（非 `.agents/skills/`），但技能�
 | 技能 | 用途 | 缺失時行為 |
 |---|---|---|
 | `archify` | 行程定版後產出互動式單頁 HTML（路線圖、逐日行程、預算、訂位清單） | 降級為文字行程摘要寫入 `itinerary.md`，並告知使用者；不中斷流程 |
+| `gh`（GitHub CLI） | 把去敏後的 HTML 報告發佈到 `<name>-output` repo 的 GitHub Pages（見 `plan-trip/references/publish-pages.md`） | 只留本機、`html.publish.status` 記 `deferred`；不假裝已發佈，agent 不索取或輸入憑證 |
 
 **推薦等級：選用但推薦，安裝時一併推薦。** `install-oh-my-trip` 在本包安裝完成後會主動詢問是否一併安裝 archify（使用者同意才執行）；`install.sh` 只偵測並印出提示，永不自動安裝。`plan-trip` 定版後詢問產出 HTML 時若偵測缺失，指向本節的安裝方式或降級為文字摘要。
 

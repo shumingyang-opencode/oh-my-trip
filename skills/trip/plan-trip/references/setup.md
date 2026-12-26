@@ -72,7 +72,7 @@ config:
 topology: { type: null, pattern: null, bases: [], edges: [] }
 budget: { version: 0, currency: <幣種>, items: [], booked-total: 0, estimate-vs-actual: null }
 bookings: []
-html: { status: none }
+html: { status: none, publish: { status: none } }
 last-session: { date: <今天>, decided: [setup 訪談完成], open-questions: [], next-actions: [拓撲分類] }
 open-questions: []
 ---

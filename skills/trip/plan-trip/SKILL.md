@@ -46,7 +46,7 @@ days: [ { 日期或DayN, 基地, slots: [ { label, window: <上午|下午|晚上
 decisions: [ { date, slot: <slot label>, question: <問了什麼>, choice: <使用者選擇>, note: <取捨理由> } ]
 budget: { version: 1, currency: <幣種>, items: [ {項目, 低, 最可能, 高, status: estimate|actual|unestimated} ], booked-total, estimate-vs-actual }
 bookings: [ { 項目, 截止日, 狀態, 取消政策, 確認碼遮蔽值, 實際價格 } ]
-html: { status: none|generated|declined|deferred, path, generated-at, budget-version }
+html: { status: none|generated|declined|deferred, path, generated-at, budget-version, publish: { status: none|published|pending-verification|deferred|declined, owner, repo, visibility: public|private, slug, url, budget-version, published-at } }
 last-session: { date, decided: [...], open-questions: [...], next-actions: [...] }
 open-questions: [ ... ]
 ---
@@ -98,6 +98,7 @@ open-questions: [ ... ]
 3. 摘要全行程與預算三值（低 / 最可能 / 高），提醒未決事項。
 4. 使用者明示「定版」才把 phase 改為 `frozen`。此後任何行程點異動都要走步驟 6 的變更檢查。
 5. 定版確認後，用逐題互動協議問使用者是否產出互動式 HTML 行程頁（選項：產出 / 只要文字行程 / 之後再說）。同意時讀 `references/render-html.md` 執行；不同意時依該檔規則記錄狀態，避免同版本重複詢問。
+6. HTML 頁面產出且使用者確認內容 OK 後，讀 `references/publish-pages.md`，用一題詢問是否發佈到 GitHub Pages（選項：發佈 (Recommended) / 只留本機 / 之後再說），並依該檔的 owner/可見性確認與去敏掃描執行；同一個預算版本只問一次。
 
 ## 步驟 5：訂位追蹤（phase = frozen / booking）
 
@@ -133,3 +134,6 @@ open-questions: [ ... ]
 - 住宿搜尋發現符合床寬的房型都超預算 → 停下來用一題讓使用者選放寬哪一條（床寬/預算/地點），不得自行妥協。
 - 使用者要求傳訊息給房東 → 先出草稿（對方語言、身分介紹、問題清單），經確認才送；走到結帳頁面即停，不建立訂單。
 - 某景點計畫日剛好休館 → 研究階段就發現，並在該 slot 的選項中直接給換日/替代方案。
+- HTML 產出完成 → 應以一題詢問是否發佈到 GitHub Pages，不得自動建立 repo 或 commit。
+- `gh` 未登入目標帳號 → 引導使用者自行登入並記 `deferred`，不得向使用者索取憑證、不假裝已發佈。
+- 使用者選發佈 → 先摘要（owner/repo/可見性/公開網址/檔案清單/去敏掃描結果）取得確認後才 push，完成後回報公開網址與驗證結果。
