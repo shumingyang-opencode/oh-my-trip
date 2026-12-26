@@ -32,20 +32,24 @@ disable-model-invocation: true
 ## 步驟 0：定位狀態檔並續行檢查
 
 1. 找出 `TRIP.md`：使用者給的路徑 > 目前專案根目錄 > `docs/trip/TRIP.md`。找不到就問使用者專案根目錄或狀態檔位置，然後走步驟 1 的首次設定。
-2. 找到時，讀它，用表格摘要目前狀態：`phase`、設定、拓撲、基地、已確認行程點數、預算版本、訂位進度、未決事項。摘要後問：「就從這個狀態繼續？或要修改哪個部分？」——等使用者回答。此關卡不可跳過；狀態可能在上次 session 之後被手動改過。
+2. 找到時，讀它，用表格摘要目前狀態：`phase`、設定、拓撲、基地、已確認行程點數、預算版本、訂位進度、未決事項，並包含上次 session 的交接塊（`last-session`：日期、本次決策、未決問題、下一步）。摘要後問：「就從這個狀態繼續？或要修改哪個部分？」——等使用者回答。此關卡不可跳過；狀態可能在上次 session 之後被手動改過。
 3. 依回覆分流到下面對應階段。已定案的事項不要重問（除非使用者要求修改）。
 
-`TRIP.md` 欄位（維持單一事實來源，決策確認後立即回寫）：
+`TRIP.md` 是雙層結構（維持單一事實來源，決策確認後立即回寫）：YAML frontmatter 是機讀狀態（agent 續行只讀它就能接續，不依賴對話記憶），frontmatter 之後是人類可讀的行程本文（每日行程、預算表、待辦清單都可以是本文的呈現）。使用者命名的行程文件（如 `東京行程_日期.md`）是呈現匯出檔，不是狀態來源；狀態一律以 `TRIP.md` frontmatter 為準，匯出檔與狀態不一致時以狀態為準並重新匯出。
 
 ```markdown
-# TRIP.md — <旅程名稱>
+---
 phase: setup|topology|planning|frozen|booking|done
 config: { 同行者, 幣種, 節奏, 換宿上限, 進出機場, 日期彈性 }
-topology: { 型態, 基地: [ {名稱, 夜數, 區域} ], 邊: [ {從, 到, 方式, 時間, 成本} ] }
+topology: { type: single-single|single-multi|multi-single|multi-multi, pattern: hub|loop|linear|backtrack, bases: [ {名稱, 夜數, 區域} ], edges: [ {從, 到, 方式, 時間, 成本} ] }
 days: [ { 日期或DayN, 基地, 行程點: [ {名稱, 狀態: proposed|researched|confirmed|dropped, 預估花費} ] } ]
-budget: { 版本, 低/最可能/高, 幣種, 已訂總額, 估計vs實際差額 }
+budget: { version: 1, currency: <幣種>, items: [ {項目, 低, 最可能, 高, status: estimate|actual|unestimated} ], booked-total, estimate-vs-actual }
 bookings: [ { 項目, 截止日, 狀態, 取消政策, 確認碼遮蔽值, 實際價格 } ]
+html: { status: none|generated|declined|deferred, path, generated-at, budget-version }
+last-session: { date, decided: [...], open-questions: [...], next-actions: [...] }
 open-questions: [ ... ]
+---
+# <旅程名稱>（人類可讀本文：基本資料、每日行程、預算概算、預約待辦清單…）
 ```
 
 ## 步驟 1：首次設定（phase = setup）
@@ -77,9 +81,10 @@ open-questions: [ ... ]
 ## 步驟 4：定版檢查（planning → frozen）
 
 1. 逐項檢查 topology.md 驗證規則：每段邊有時間與成本、換宿次數不超過上限、最後一晚距離離場機場時間充足、移動日比例合理。
-2. 摘要全行程與預算三值（低 / 最可能 / 高），提醒未決事項。
-3. 使用者明示「定版」才把 phase 改為 `frozen`。此後任何行程點異動都要走步驟 6 的變更檢查。
-4. 定版確認後，用逐題互動協議問使用者是否產出互動式 HTML 行程頁（選項：產出 / 只要文字行程 / 之後再說）。同意時讀 `references/render-html.md` 執行；不同意時依該檔規則記錄狀態，避免同版本重複詢問。
+2. 休館交叉檢核：每個行程點的「日期星期 × 定期休館日 × 預約制/截止入場」逐一核對，結果列成檢核表給使用者看（例：週一休園的行程點不得排週一）；有衝突先修正再定版。
+3. 摘要全行程與預算三值（低 / 最可能 / 高），提醒未決事項。
+4. 使用者明示「定版」才把 phase 改為 `frozen`。此後任何行程點異動都要走步驟 6 的變更檢查。
+5. 定版確認後，用逐題互動協議問使用者是否產出互動式 HTML 行程頁（選項：產出 / 只要文字行程 / 之後再說）。同意時讀 `references/render-html.md` 執行；不同意時依該檔規則記錄狀態，避免同版本重複詢問。
 
 ## 步驟 5：訂位追蹤（phase = frozen / booking）
 
@@ -93,9 +98,15 @@ open-questions: [ ... ]
 2. 摘要給使用者確認後才改 `TRIP.md`，Call the Skill tool with `"budget-trip"` 更新版本並標示與定版版本的差額。
 3. 受影響的已訂項目在 `bookings` 標記待處理，交回步驟 5。
 
-## 收尾
+## 收尾與交接（每個 session 結束時）
 
-每個階段結束時用一段話摘要：目前 phase、已完成、下一步需要使用者決定什麼。不要宣稱尚未發生的訂位或付款已完成。
+每個階段結束時先用一段話摘要：目前 phase、已完成、下一步需要使用者決定什麼。不要宣稱尚未發生的訂位或付款已完成。
+
+**交接塊（專案層 handoff）**：本 session 有任何決策或狀態變更、或使用者表示要結束/換 session 時，在收尾前把 `TRIP.md` 的 `last-session` 更新為：本次日期、本次已確認的決策清單、仍未決的問題、下一步動作（含要呼叫的技能名，如 `research-trip`、`budget-trip`）。下一個 session 的步驟 0 摘要會引用它——這是本包的專案交接機制，讓續行不依賴對話記憶。
+
+**對話層 handoff**：對話本身的交接是上游 Matt 的 user-invoked `/handoff` 技能——它只能由使用者輸入，你不能代呼。收尾時若本次 session 有值得跨 session 保存的脈絡（例如使用者偏好、查證過程的取捨理由，但這些應優先已寫回 `TRIP.md`），提示使用者：「本次規劃已寫回 `TRIP.md`；如需對話交接可執行 `/handoff`。」不要自己產生第二份 handoff 文件與 `TRIP.md` 雙頭馬車。
+
+完成判準：`last-session` 已更新且日期為今天；若有對話層交接需求已提示 `/handoff`。
 
 ## 測試情境
 

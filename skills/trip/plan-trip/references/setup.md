@@ -24,6 +24,7 @@
 訪談結束後，用 `grilling` 的收尾方式確認整體理解，取得使用者明示同意後才建立 `TRIP.md`，寫入：
 
 ```markdown
+---
 phase: setup
 config:
   destinations: <使用者答案>
@@ -35,7 +36,15 @@ config:
   pace: slow|medium|fast
   max-base-moves: <換宿上限>
   booking-tracking: yes|no
+topology: { type: null, pattern: null, bases: [], edges: [] }
+budget: { version: 0, currency: <幣種>, items: [], booked-total: 0, estimate-vs-actual: null }
+bookings: []
+html: { status: none }
+last-session: { date: <今天>, decided: [setup 訪談完成], open-questions: [], next-actions: [拓撲分類] }
 open-questions: []
+---
+# <旅程名稱>
+（人類可讀行程本文之後增長；範本建立當下可在此加一行旅程摘要）
 ```
 
 ## 注意
