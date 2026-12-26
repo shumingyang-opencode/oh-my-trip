@@ -42,7 +42,8 @@ disable-model-invocation: true
 phase: setup|topology|planning|frozen|booking|done
 config: { 同行者, 幣種, 節奏, 換宿上限, 進出機場, 日期彈性 }
 topology: { type: single-single|single-multi|multi-single|multi-multi, pattern: hub|loop|linear|backtrack, bases: [ {名稱, 夜數, 區域} ], edges: [ {從, 到, 方式, 時間, 成本} ] }
-days: [ { 日期或DayN, 基地, 行程點: [ {名稱, 狀態: proposed|researched|confirmed|dropped, 預估花費} ] } ]
+days: [ { 日期或DayN, 基地, slots: [ { label, window: <上午|下午|晚上|全天>, type: sight|meal|transport|shopping|lodging|flight|rest, status: proposed|researched|confirmed|dropped, research: {...}, transport-leg: {from,to,mode,minutes,cost}, walk-estimate: <步行量>, 預估花費 } ] } ]
+decisions: [ { date, slot: <slot label>, question: <問了什麼>, choice: <使用者選擇>, note: <取捨理由> } ]
 budget: { version: 1, currency: <幣種>, items: [ {項目, 低, 最可能, 高, status: estimate|actual|unestimated} ], booked-total, estimate-vs-actual }
 bookings: [ { 項目, 截止日, 狀態, 取消政策, 確認碼遮蔽值, 實際價格 } ]
 html: { status: none|generated|declined|deferred, path, generated-at, budget-version }
@@ -66,22 +67,34 @@ open-questions: [ ... ]
 2. Call the Skill tool with `"grilling"` 進行前沿訪談：停留點數、區域數、過夜基地數、進出點是否同點、交通時間上限。不要在拓撲確認前產出逐日行程。
 3. 依拓撲型態定基地與夜數分配（見 topology.md 的驗證規則），摘要給使用者確認後寫回 `TRIP.md`，phase 轉 `planning`。
 
-## 步驟 3：逐點規劃循環（phase = planning）
+## 步驟 3：逐時段微循環 slot loop（phase = planning）
 
-對每個基地、每一天、每個候選行程點，逐一走完循環再談下一個：
+不要一次端出整份行程。把每一天切成 slot（時段/決策單位）逐一往前推，使用者每輪只需在 question 工具點選：
 
-1. 提出候選行程點與理由（主題、順路程度、時間窗口）。
-2. **遇到未知才研究**：交通銜接、開放時間、預約方式、季節性、排隊與無障礙等有不確定因素時，Call the Skill tool with `"research-trip"` 做一手來源調查；已知且單純的行程點不啟動研究，直接進入確認。
-3. 呈現研究結論與選項（納入 / 排除 / 備案 / 延後），等使用者決定。不要自行把研究結論當定案。
-4. 使用者確認納入後，Call the Skill tool with `"budget-trip"` 更新該點花費與本日小計；使用者可在此時修改或刪除。
-5. 更新 `TRIP.md`：該行程點標為 `confirmed`，預算版本已遞增。
+- slot 類型：`sight`（主要行程點，含前後交通）、`meal`（餐飲，含該時段附近用餐）、`transport`（基地間移動）、`shopping`（採買/辦事任務，正式行程點）、`lodging`（住宿，見 `references/lodging-flights.md`）、`flight`（航班組合，見同檔）、`rest`（休息/自由時間/回飯店午休）。
 
-完成判準：所有天數的行程點都已是 confirmed 或 dropped 並附理由，`open-questions` 無阻塞項。
+### 每個 slot 的固定節奏
+
+1. **Agent 先研究再提問**。對該 slot 做齊五件事才提問 context：
+   - 時段可行性：開放時間、休館日**依實際星期核對**、預約/抽選規則、季節性、末班與接駁
+   - 交通銜接：前一晚基地 → 該點 → 下一個錨點的門到門時間、轉乘次數、票價
+   - 餐飲（該時段落入用餐時間時）：附近選項是否親子友善、排隊風險、是否需訂位、避尖峰建議
+   - 負荷評估：步行距離/步數、站立時間、兒童年齡適配、是否需要休息緩衝
+   - 花費估計：門票、交通、餐飲（交 `budget-trip` 試算）
+   研究的啟動條件（任一成立就要查，不要憑記憶直接排）：開放時間/休館日/預約規則不確定或與實際星期有關；需要跨區移動、轉乘 ≥1 次或機場接駁（去回程兩個方向都查）；涉及兒童年齡限制、無障礙或排隊預估；價格或票券會隨日期/艙等變動（住宿、航班、體驗票）；用餐落在熱門餐廳區或需要訂位。以上皆不成立的已知單純 slot（如基地附近散步）可不啟動研究，直接提問。需要時 Call the Skill tool with `"research-trip"`。
+2. **一題拍板**：用逐題互動協議問使用者，選項至少包含「納入（推薦）／備案／排除／延後或換時段」，label 短、description 寫取捨（時間、價格、步行量）。日期星期衝突（如計畫日剛好休館）要在研究階段發現，並在選項中直接提出換日或替代方案，不要等使用者指出。不要自行把研究結論當定案。
+3. **確認後立即回寫並自動進入下一個 slot**：更新 `TRIP.md`（slot 標 `confirmed`，`decisions` 記一筆：日期、slot、問題、選擇），Call the Skill tool with `"budget-trip"` 更新花費與本日小計（預算版本遞增），然後直接研究並提出下一個 slot 的選項——不需要等使用者說「繼續」。
+4. **每 2–3 個 slot 做一次節奏檢核**：用一題確認當天體力/步行量是否可接受、要不要插入休息或自由時間，避免最後一天爆量。檢核結果影響後續 slot 的推薦（太累就降強度、換近處選項）。
+5. **每日至少一個餐飲 slot**；`shopping` slot 按正式行程點研究：專門店家、營業時間、試穿/試用時間估算（不可用一般逛街估時）、付款與退稅方式；同行者不熟環境時整組同行，不可分頭行動。
+
+住宿與航班 slot 依 `references/lodging-flights.md` 執行（含先問後查、規則衝突停下拍板、對外聯絡草稿先行）。
+
+完成判準：所有天數的 slot 都已是 confirmed 或 dropped（dropped 留在狀態檔供續行判斷即可，不寫進定版產出），`open-questions` 無阻塞項。
 
 ## 步驟 4：定版檢查（planning → frozen）
 
 1. 逐項檢查 topology.md 驗證規則：每段邊有時間與成本、換宿次數不超過上限、最後一晚距離離場機場時間充足、移動日比例合理。
-2. 休館交叉檢核：每個行程點的「日期星期 × 定期休館日 × 預約制/截止入場」逐一核對，結果列成檢核表給使用者看（例：週一休園的行程點不得排週一）；有衝突先修正再定版。
+2. 休館交叉檢核：每個行程點的「日期星期 × 定期休館日 × 預約制/截止入場」逐一核對，結果列成檢核表給使用者看（例：週一休園的行程點不得排週一）；有衝突先修正再定版。查證日期距今超過三個月的項目（票價、班次、空房）一併列成重查提醒清單。
 3. 摘要全行程與預算三值（低 / 最可能 / 高），提醒未決事項。
 4. 使用者明示「定版」才把 phase 改為 `frozen`。此後任何行程點異動都要走步驟 6 的變更檢查。
 5. 定版確認後，用逐題互動協議問使用者是否產出互動式 HTML 行程頁（選項：產出 / 只要文字行程 / 之後再說）。同意時讀 `references/render-html.md` 執行；不同意時依該檔規則記錄狀態，避免同版本重複詢問。
@@ -115,3 +128,8 @@ open-questions: [ ... ]
 - 使用者說「幫我把飯店訂了」→ 在 booking 階段執行前逐項摘要（飯店、日期、價格、取消政策）取得確認；agent 不得在未確認時宣稱已訂妥。
 - 缺 `grilling` 或 `research` → 停下並引導安裝，不自行訪談或研究。
 - 任意需要使用者回答的場景（設定、拓撲、行程點抉擇、訂位確認）→ 有提問工具時一次一題以選項詢問；不得用一段文字列出多個問題等使用者逐條回覆。
+- 「幫我排家庭東京行，我什麼都還沒想好」→ 從 setup 逐題訪談開始（含住宿規則與每晚預算上限），不得直接端出整份行程。
+- 規劃到第 2 天下午，使用者只回「好」→ 自動研究並提出第 2 天晚上/第 3 天上午的 slot 選項，不等使用者再下指令。
+- 住宿搜尋發現符合床寬的房型都超預算 → 停下來用一題讓使用者選放寬哪一條（床寬/預算/地點），不得自行妥協。
+- 使用者要求傳訊息給房東 → 先出草稿（對方語言、身分介紹、問題清單），經確認才送；走到結帳頁面即停，不建立訂單。
+- 某景點計畫日剛好休館 → 研究階段就發現，並在該 slot 的選項中直接給換日/替代方案。
