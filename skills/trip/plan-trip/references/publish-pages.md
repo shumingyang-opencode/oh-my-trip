@@ -36,7 +36,7 @@ Owner 選擇優先序：`TRIP.md` 的 `html.publish.owner` 已指定 > 目前 `g
 只允許下列檔案進 output repo：
 
 - 根目錄列表頁 `index.html`（列出所有已發佈旅程；更新時保留既有條目，只增改本筆）
-- `<trip-slug>/` 下 archify 產出的 **`.html` 章節頁面**（`index.html` 總覽、`day-<N>.html` 每日頁、`budget.html`、`todos.html`、`appendix.html`）
+- `<trip-slug>/` 下 archify 產出的 **`.html` 章節頁面**（`index.html` 總覽、`day-<N>.html` 每日頁、`lodging.html` 住宿專頁、`budget.html`、`todos.html`、`appendix.html`）
 
 明確排除：`TRIP.md`、`itinerary.md`、`.archify/` 候選檔、研究筆記、草案、`decisions` 紀錄，以及任何非 `.html` 的附帶檔案。若 archify 產出引用了同目錄的外部資產檔，停下向使用者說明，不要默默把非 HTML 檔放進白名單。
 

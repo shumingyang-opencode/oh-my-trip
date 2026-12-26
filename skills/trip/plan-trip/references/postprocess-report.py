@@ -41,6 +41,7 @@ LENS_LABEL_FIXES = {
 
 CHAPTER_LABELS = [
     ("index", "總覽"),
+    ("lodging", "住宿"),
     ("budget", "預算"),
     ("todos", "待辦"),
     ("appendix", "附錄"),
@@ -112,7 +113,7 @@ def chapter_sort_key(fname: str) -> tuple:
     m = re.fullmatch(r"day-(\d+)\.html", fname)
     if m:
         return (1, int(m.group(1)))
-    return ({"budget.html": 2, "todos.html": 3, "appendix.html": 4}.get(fname, 9), 0)
+    return ({"lodging.html": 2, "budget.html": 3, "todos.html": 4, "appendix.html": 5}.get(fname, 9), 0)
 
 
 def build_header(title: str, current_file: str, existing_files: list[str]) -> str:
@@ -238,7 +239,7 @@ def main() -> int:
         p.name
         for p in report_dir.glob("*.html")
         if p.name == "index.html"
-        or p.name in ("budget.html", "todos.html", "appendix.html")
+        or p.name in ("lodging.html", "budget.html", "todos.html", "appendix.html")
         or re.fullmatch(r"day-\d+\.html", p.name)
     )
     if not chapter_files:
