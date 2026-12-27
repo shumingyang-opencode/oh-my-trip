@@ -71,6 +71,8 @@ open-questions: [ ... ]
 
 完成判準：`chosen-scheme` 已填、其方案的 night 分配加總等於總晚數且條件檢核無未處理的 fail。
 
+**舊版狀態相容**：若 `TRIP.md` 沒有 `schemes[]` 但有頂層 `topology`（舊版規劃中的 trip），把現有 topology 視為已定案方案，補記一筆 `chosen` 的 scheme（其餘方案不存在）後直接續行，不重跑方案階段；只有使用者要改地區組合或天數分配時才進本階段重組。
+
 ## 步驟 3：逐時段微循環 slot loop（phase = planning）
 
 本步驟的範圍鎖定在 `chosen-scheme` 內：地區組合與天數分配已定案，不得在 slot 層級偷改（要換地區/改天數分配回步驟 2）。順序如下：
