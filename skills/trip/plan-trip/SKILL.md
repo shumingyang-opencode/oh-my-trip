@@ -39,9 +39,11 @@ disable-model-invocation: true
 
 ```markdown
 ---
-phase: setup|topology|planning|frozen|booking|done
-config: { 同行者, 幣種, 節奏, 換宿上限, 進出機場, 日期彈性 }
-topology: { type: single-single|single-multi|multi-single|multi-multi, pattern: hub|loop|linear|backtrack, bases: [ {名稱, 夜數, 區域} ], edges: [ {從, 到, 方式, 時間, 成本} ] }
+phase: setup|scheme|planning|frozen|booking|done
+config: { total-days: <總天數或彈性描述>, 同行者, 幣種, 節奏, 換宿上限, 進出機場, 日期彈性 }
+schemes: [ { id, name, status: proposed|chosen|rejected, topology: {type, pattern}, bases, edges, checks, adjustable, overview, cost-range, pros, cons, recommendation, lineage } ]
+chosen-scheme: <方案 id，定案後填>
+topology: { type: single-single|single-multi|multi-single|multi-multi, pattern: hub|loop|linear|backtrack, bases: [ {名稱, 夜數, 區域} ], edges: [ {從, 到, 方式, 時間, 成本} ] }  # 頂層 topology 是 chosen scheme 的鏡像，定案時同步寫入
 days: [ { 日期或DayN, 基地, slots: [ { label, window: <上午|下午|晚上|全天>, type: sight|meal|transport|shopping|lodging|flight|rest, status: proposed|researched|confirmed|dropped, research: {...}, transport-leg: {from,to,mode,minutes,cost}, walk-estimate: <步行量>, 預估花費 } ] } ]
 decisions: [ { date, slot: <slot label>, question: <問了什麼>, choice: <使用者選擇>, note: <取捨理由> } ]
 budget: { version: 1, currency: <幣種>, items: [ {項目, 低, 最可能, 高, status: estimate|actual|unestimated} ], booked-total, estimate-vs-actual }
@@ -55,21 +57,26 @@ open-questions: [ ... ]
 
 ## 步驟 1：首次設定（phase = setup）
 
-讀同目錄的 `references/setup.md` 並照它執行：訪談同行者、日期彈性、幣種、節奏、換宿上限、進出機場確認方式。**訪談一律呼叫上游技能**：Call the Skill tool with `"grilling"`，並把你的問題情境交給它。
+讀同目錄的 `references/setup.md` 並照它執行：訪談總天數、進出機場、同行者、日期彈性、幣種、節奏、換宿上限與硬限制清單。總天數與機場是後續方案階段的錨點，未定案就先問完（或記錄彈性範圍供方案情境化），不要自行假設。**訪談一律呼叫上游技能**：Call the Skill tool with `"grilling"`，並把你的問題情境交給它。
 
 完成判準：設定摘要經使用者確認，且 `TRIP.md` 已建立（含 config 與空的 phase 欄位），才進步驟 2。
 
-## 步驟 2：拓撲分類（phase = topology）
+## 步驟 2：地區方案（phase = scheme）
 
-目的地與天數還沒定死時，先分類、再談行程：
+參數定案後，先比方案、再排細節。不要在方案選定前產出逐日行程或每日住宿：
 
-1. 讀 `references/topology.md`，用其中的判準整理問題。
-2. Call the Skill tool with `"grilling"` 進行前沿訪談：停留點數、區域數、過夜基地數、進出點是否同點、交通時間上限。不要在拓撲確認前產出逐日行程。
-3. 依拓撲型態定基地與夜數分配（見 topology.md 的驗證規則），摘要給使用者確認後寫回 `TRIP.md`，phase 轉 `planning`。
+1. 讀 `references/schemes.md` 並照它執行（拓撲判準見 `references/topology.md`，拓撲是每個方案的屬性）。
+2. 研究候選地區可行性（機場接駁、區間交通、季節/星期、住宿價格帶）——需要時 Call the Skill tool with `"research-trip"`；組出 3 個實質不同的方案（A 主推 / B / C），每案含條件檢核、可調旋鈕、內容概述、粗估花費區間（Call the Skill tool with `"budget-trip"` 概算）與推薦理由。條件只容一案時如實說明，不湊數。
+3. 用一題（逐題互動協議）讓使用者選方案（A 標 Recommended）或提出微調/混搭；有微調就改方案並重新檢核+概估，再確認。使用者拍板後把 `schemes[]`、`chosen-scheme` 與頂層 `topology` 鏡像寫回 `TRIP.md`，phase 轉 `planning`。
+
+完成判準：`chosen-scheme` 已填、其方案的 night 分配加總等於總晚數且條件檢核無未處理的 fail。
 
 ## 步驟 3：逐時段微循環 slot loop（phase = planning）
 
-不要一次端出整份行程。把每一天切成 slot（時段/決策單位）逐一往前推，使用者每輪只需在 question 工具點選：
+本步驟的範圍鎖定在 `chosen-scheme` 內：地區組合與天數分配已定案，不得在 slot 層級偷改（要換地區/改天數分配回步驟 2）。順序如下：
+
+0. **先安排每天的住宿**：依定案方案逐晚確認基地與 lodging slot（`lodging` 類型，依 `references/lodging-flights.md` 先問後查、衝突停下拍板），並順帶定案錨點航班（`flight` slot）——住在哪、哪天飛是每日行程的骨架，先有骨架再填時段。
+1. 住宿骨架確認後，再把每一天切成 slot（時段/決策單位）逐一往前推，不要一次端出整份行程。使用者每輪只需在 question 工具點選：
 
 - slot 類型：`sight`（主要行程點，含前後交通）、`meal`（餐飲，含該時段附近用餐）、`transport`（基地間移動）、`shopping`（採買/辦事任務，正式行程點）、`lodging`（住宿，見 `references/lodging-flights.md`）、`flight`（航班組合，見同檔）、`rest`（休息/自由時間/回飯店午休）。
 
@@ -107,6 +114,7 @@ open-questions: [ ... ]
 ## 步驟 6：定版後變更
 
 使用者要改行程點、基地或日期時：
+0. 若變更動到地區組合或天數分配（如整區換掉、A 區 −2 天），視為方案變更，回步驟 2 重新組案/檢核，不得在 slot 層級直接改。
 
 1. 先做影響分析：時間連動、已訂項目的取消/變更成本、預算變化。用 `research-trip` 調查變更後的交通或開放資訊（有未知時）。
 2. 摘要給使用者確認後才改 `TRIP.md`，Call the Skill tool with `"budget-trip"` 更新版本並標示與定版版本的差額。
@@ -134,6 +142,9 @@ open-questions: [ ... ]
 - 住宿搜尋發現符合床寬的房型都超預算 → 停下來用一題讓使用者選放寬哪一條（床寬/預算/地點），不得自行妥協。
 - 使用者要求傳訊息給房東 → 先出草稿（對方語言、身分介紹、問題清單），經確認才送；走到結帳頁面即停，不建立訂單。
 - 某景點計畫日剛好休館 → 研究階段就發現，並在該 slot 的選項中直接給換日/替代方案。
+- 「幫我排家庭東京行，我什麼都還沒想好」→ 從 setup 把總天數/機場/成員/硬條件問完，再產出 A/B/C 三案比較，不得直接端出單一行程。
+- 使用者要求「A 案少一天、多一天給 B 區」→ 在方案層級微調並重新檢核條件與概估，再以一題確認，不直接改每日行程。
+- 方案定案後使用者想整區換掉 → 回方案階段重新檢核，不得只在 slot 層級硬換。
 - HTML 產出完成 → 應以一題詢問是否發佈到 GitHub Pages，不得自動建立 repo 或 commit。
 - `gh` 未登入目標帳號 → 引導使用者自行登入並記 `deferred`，不得向使用者索取憑證、不假裝已發佈。
 - 使用者選發佈 → 先摘要（owner/repo/可見性/公開網址/檔案清單/去敏掃描結果）取得確認後才 push，完成後回報公開網址與驗證結果。
